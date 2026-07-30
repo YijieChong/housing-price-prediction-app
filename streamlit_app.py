@@ -16,6 +16,20 @@ st.markdown(
     .stApp {
         background: linear-gradient(to bottom right, #f5f7fa, #c3cfe2);
     }
+    /* Make all text a dark slate so it reads clearly on the light gradient */
+    .stApp, .stApp p, .stApp label, .stApp span, .stApp div {
+        color: #1f2d3d;
+    }
+    .stApp h1, .stApp h2, .stApp h3 {
+        color: #14213d;
+    }
+    /* Metric value/label */
+    [data-testid="stMetricValue"] {
+        color: #14213d;
+    }
+    [data-testid="stMetricLabel"] {
+        color: #1f2d3d;
+    }
     </style>
     """,
     unsafe_allow_html=True
@@ -77,9 +91,9 @@ if st.button("💰 Predict House Price", use_container_width=True):
 
         df_input['Area_x_Pool'] = df_input['Area_SqFt'] * (df_input['Has_Pool'] == 'Yes').astype(int)
 
-        ## One-hot encoding
+        ## One-hot encoding (Has_Pool included so Has_Pool_Yes reaches the model)
         df_input = pd.get_dummies(df_input,
-                                   columns=['Location', 'Street_Type', 'Furnishing', 'Property_Type'])
+                                   columns=['Location', 'Street_Type', 'Furnishing', 'Property_Type', 'Has_Pool'])
 
         ## Align to the exact columns the model was trained on
         df_input = df_input.reindex(columns=model.feature_names_in_, fill_value=0)
