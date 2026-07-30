@@ -3,72 +3,11 @@ import numpy as np
 import pandas as pd
 import streamlit as st
 
+## Page config (must be the first Streamlit command)
+st.set_page_config(page_title="Housing Price Predictor", page_icon="🏠", layout="centered")
+
 ## Load trained model
-model = joblib.load("housing_price_ft_c2_model.pkl")
-
-## Streamlit app
-st.title("Housing Price Prediction")
-
-## Define the input options (from actual dataset categories)
-locations = ['Delhi', 'Gurugram', 'Indore', 'Jaipur', 'Kanpur', 'Lucknow', 'Noida', 'Prayagraj']
-street_types = ['Corner Plot', 'Gated Society', 'Highway Facing', 'Main Road', 'Residential Lane']
-furnishing_types = ['Furnished', 'Semi-Furnished', 'Unfurnished']
-property_types = ['Apartment', 'Duplex', 'Independent House', 'Villa']
-pool_options = ['No', 'Yes']
-
-## User inputs
-location_selected = st.selectbox("Select Location", locations)
-street_type_selected = st.selectbox("Select Street Type", street_types)
-furnishing_selected = st.selectbox("Select Furnishing", furnishing_types)
-property_type_selected = st.selectbox("Select Property Type", property_types)
-has_pool_selected = st.selectbox("Has Pool?", pool_options)
-
-area_sqft_selected = st.slider("Select Area (sqft)",
-                                min_value=700,
-                                max_value=10000,
-                                value=2000)
-rooms_selected = st.slider("Select Number of Rooms",
-                            min_value=2,
-                            max_value=7,
-                            value=3)
-build_year_selected = st.slider("Select Build Year",
-                                 min_value=1985,
-                                 max_value=2024,
-                                 value=2010)
-
-## Predict button
-if st.button("Predict House Price"):
-    ## Convert input data to a DataFrame
-    df_input = pd.DataFrame({
-        'Area_SqFt': [area_sqft_selected],
-        'Rooms': [rooms_selected],
-        'Build_Year': [build_year_selected],
-        'Location': [location_selected],
-        'Street_Type': [street_type_selected],
-        'Furnishing': [furnishing_selected],
-        'Property_Type': [property_type_selected],
-        'Has_Pool': [has_pool_selected]
-    })
-
-    ## Apply the SAME feature engineering as Cycle 2 (ft_c2)
-    df_input['Area_SqFt_sq'] = df_input['Area_SqFt'] ** 2
-
-    pt_dummies = pd.get_dummies(df_input['Property_Type'], prefix='PT')
-    for c in pt_dummies.columns:
-        df_input[f'Area_x_{c}'] = df_input['Area_SqFt'] * pt_dummies[c]
-
-    df_input['Area_x_Pool'] = df_input['Area_SqFt'] * (df_input['Has_Pool'] == 'Yes').astype(int)
-
-    ## One-hot encoding
-    df_input = pd.get_dummies(df_input,
-                               columns=['Location', 'Street_Type', 'Furnishing', 'Property_Type'])
-
-    ## Align to the exact columns the model was trained on
-    df_input = df_input.reindex(columns=model.feature_names_in_, fill_value=0)
-
-    ## Predict
-    y_unseen_pred = model.predict(df_input)[0]
-    st.success(f"Predicted House Price: ${y_unseen_pred:,.2f}")
+model = joblib.load('price_best_lr_model.pkl')
 
 ## Page design
 st.markdown(
@@ -81,3 +20,72 @@ st.markdown(
     """,
     unsafe_allow_html=True
 )
+
+## Header
+st.title("🏠 Housing Price Predictor")
+st.write("Fill in the property details below to estimate its price.")
+st.divider()
+
+## Define the input options (from actual dataset categories)
+locations = ['Delhi', 'Gurugram', 'Indore', 'Jaipur', 'Kanpur', 'Lucknow', 'Noida', 'Prayagraj']
+street_types = ['Corner Plot', 'Gated Society', 'Highway Facing', 'Main Road', 'Residential Lane']
+furnishing_types = ['Furnished', 'Semi-Furnished', 'Unfurnished']
+property_types = ['Apartment', 'Duplex', 'Independent House', 'Villa']
+pool_options = ['No', 'Yes']
+
+## --- Basic details ---
+st.subheader("📍 Basic Details")
+col1, col2 = st.columns(2)
+with col1:
+    location_selected = st.selectbox("Location", locations)
+    property_type_selected = st.selectbox("Property Type", property_types)
+with col2:
+    street_type_selected = st.selectbox("Street Type", street_types)
+    furnishing_selected = st.selectbox("Furnishing", furnishing_types)
+
+has_pool_selected = st.radio("Has Pool?", pool_options, horizontal=True)
+
+## --- Size & specs ---
+st.subheader("📐 Size & Specifications")
+area_sqft_selected = st.slider("Area (sqft)", min_value=700, max_value=10000, value=2000, step=50)
+rooms_selected = st.slider("Number of Rooms", min_value=2, max_value=7, value=3)
+build_year_selected = st.slider("Build Year", min_value=1985, max_value=2024, value=2010)
+
+st.divider()
+
+## Predict button
+if st.button("💰 Predict House Price", use_container_width=True):
+    with st.spinner("Calculating..."):
+        ## Convert input data to a DataFrame
+        df_input = pd.DataFrame({
+            'Area_SqFt': [area_sqft_selected],
+            'Rooms': [rooms_selected],
+            'Build_Year': [build_year_selected],
+            'Location': [location_selected],
+            'Street_Type': [street_type_selected],
+            'Furnishing': [furnishing_selected],
+            'Property_Type': [property_type_selected],
+            'Has_Pool': [has_pool_selected]
+        })
+
+        ## Apply the SAME feature engineering as Cycle 2 (ft_c2)
+        df_input['Area_SqFt_sq'] = df_input['Area_SqFt'] ** 2
+
+        pt_dummies = pd.get_dummies(df_input['Property_Type'], prefix='PT')
+        for c in pt_dummies.columns:
+            df_input[f'Area_x_{c}'] = df_input['Area_SqFt'] * pt_dummies[c]
+
+        df_input['Area_x_Pool'] = df_input['Area_SqFt'] * (df_input['Has_Pool'] == 'Yes').astype(int)
+
+        ## One-hot encoding
+        df_input = pd.get_dummies(df_input,
+                                   columns=['Location', 'Street_Type', 'Furnishing', 'Property_Type'])
+
+        ## Align to the exact columns the model was trained on
+        df_input = df_input.reindex(columns=model.feature_names_in_, fill_value=0)
+
+        ## Predict
+        y_unseen_pred = model.predict(df_input)[0]
+
+    st.success("Prediction complete!")
+    st.metric(label="Estimated House Price", value=f"${y_unseen_pred:,.2f}")
