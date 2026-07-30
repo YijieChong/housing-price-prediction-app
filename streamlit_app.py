@@ -27,6 +27,22 @@ st.markdown(
     [data-testid="stMetricLabel"] {
         color: #2b2118;
     }
+    /* Predict button styling */
+    .stButton > button {
+        background-color: #a1682c;
+        color: #ffffff;
+        border: none;
+        font-weight: 600;
+        padding: 0.6rem 1rem;
+    }
+    .stButton > button:hover {
+        background-color: #8a5623;
+        color: #ffffff;
+    }
+    .stButton > button:active {
+        background-color: #73461c;
+        color: #ffffff;
+    }
     </style>
     """,
     unsafe_allow_html=True
@@ -67,26 +83,54 @@ st.divider()
 ## Predict button
 if st.button("Predict House Price", use_container_width=True):
     with st.spinner("Calculating..."):
-        ## Convert input into a DataFrame matching the raw feature columns
+        ## Start with numeric features
         df_input = pd.DataFrame({
             'Area_SqFt': [area_sqft_selected],
             'Rooms': [rooms_selected],
             'Build_Year': [build_year_selected],
-            'Location': [location_selected],
-            'Street_Type': [street_type_selected],
-            'Furnishing': [furnishing_selected],
-            'Property_Type': [property_type_selected],
-            'Has_Pool': [has_pool_selected]
         })
 
-        ## One-hot encode the same way as training (drop_first=True)
-        df_input = pd.get_dummies(df_input, drop_first=True)
-
-        ## Align to the exact columns the model was trained on
+        ## Create all model columns, default to 0 (this includes every dummy column)
         df_input = df_input.reindex(columns=model.feature_names_in_, fill_value=0)
+
+        ## Manually set the correct dummy column to 1 based on user selection
+        ## (drop_first=True was used during training, so the baseline category
+        ## for each feature has no column and correctly stays all-zero)
+        selected_columns = [
+            f"Location_{location_selected}",
+            f"Street_Type_{street_type_selected}",
+            f"Furnishing_{furnishing_selected}",
+            f"Property_Type_{property_type_selected}",
+            f"Has_Pool_{has_pool_selected}",
+        ]
+
+        for col in selected_columns:
+            if col in df_input.columns:
+                df_input[col] = 1
 
         ## Predict
         predicted_price = model.predict(df_input)[0]
 
+        ## Build a "what affects your price" breakdown from the model coefficients.
+        ## Each feature's contribution = coefficient x its input value.
+        ## For dummy (one-hot) columns this is just the coefficient itself (since value is 0 or 1).
+        contributions = df_input.iloc[0] * model.coef_
+        base_price = model.intercept_
+
+        breakdown_df = pd.DataFrame({
+            'Feature': contributions.index,
+            'Contribution (₹)': contributions.values
+        })
+        ## Only show features that actually affected this specific prediction
+        breakdown_df = breakdown_df[breakdown_df['Contribution (₹)'] != 0]
+        breakdown_df = breakdown_df.sort_values(by='Contribution (₹)', key=abs, ascending=False).reset_index(drop=True)
+
     st.success("Prediction complete!")
     st.metric(label="Estimated House Price", value=f"₹{predicted_price:,.2f}")
+
+    with st.expander("What affects this price?"):
+        st.write(f"Base price (model intercept): ₹{base_price:,.2f}")
+        st.write("Each feature below adds to or subtracts from that base price:")
+        display_df = breakdown_df.copy()
+        display_df['Contribution (₹)'] = display_df['Contribution (₹)'].map(lambda x: f"{x:,.2f}")
+        st.dataframe(display_df, use_container_width=True, hide_index=True)
