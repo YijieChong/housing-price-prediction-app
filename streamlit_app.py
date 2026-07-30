@@ -35,19 +35,22 @@ st.markdown(
         border-top: 1px solid #a9d3c4;
     }
     .stButton > button {
-        background-color: #16332a;
-        color: #ffffff;
+        background-color: #1d3557;
         border: none;
         font-weight: 600;
         padding: 0.6rem 1rem;
     }
+    .stButton > button,
+    .stButton > button p,
+    .stButton > button span,
+    .stButton > button div {
+        color: #ffffff !important;
+    }
     .stButton > button:hover {
-        background-color: #0d211a;
-        color: #ffffff;
+        background-color: #16294a;
     }
     .stButton > button:active {
-        background-color: #071410;
-        color: #ffffff;
+        background-color: #101f38;
     }
     div[data-testid="stExpander"] {
         background-color: #eef6f2;
