@@ -8,40 +8,61 @@ st.set_page_config(page_title="Housing Price Predictor", layout="centered")
 ## Load trained model
 model = joblib.load('best_model_linear_regression.pkl')
 
-## Page design - simple, warm, house-themed background
+## Page design - sky-blue theme
 st.markdown(
     """
     <style>
     .stApp {
-        background: linear-gradient(to bottom right, #fdf6ec, #e8dcc8);
+        background: linear-gradient(to bottom right, #eaf6ff, #cfe9f9);
     }
     .stApp, .stApp p, .stApp label, .stApp span, .stApp div {
-        color: #2b2118;
+        color: #123a52;
     }
     .stApp h1, .stApp h2, .stApp h3 {
-        color: #4a3628;
+        color: #0b2e44;
     }
     [data-testid="stMetricValue"] {
-        color: #4a3628;
+        color: #0b2e44;
     }
     [data-testid="stMetricLabel"] {
-        color: #2b2118;
+        color: #123a52;
     }
+
     /* Predict button styling */
     .stButton > button {
-        background-color: #a1682c;
+        background-color: #3a9bdc;
         color: #ffffff;
         border: none;
         font-weight: 600;
         padding: 0.6rem 1rem;
     }
     .stButton > button:hover {
-        background-color: #8a5623;
+        background-color: #2c85c4;
         color: #ffffff;
     }
     .stButton > button:active {
-        background-color: #73461c;
+        background-color: #22699e;
         color: #ffffff;
+    }
+
+    /* Expander (the "What affects this price?" box) */
+    div[data-testid="stExpander"] {
+        background-color: #eaf6ff;
+        border: 1px solid #a8d6f0;
+        border-radius: 8px;
+    }
+    div[data-testid="stExpander"] summary {
+        background-color: #d5edfb;
+        color: #0b2e44 !important;
+    }
+    div[data-testid="stExpander"] summary p {
+        color: #0b2e44 !important;
+        font-weight: 600;
+    }
+
+    /* Table / dataframe */
+    div[data-testid="stDataFrame"] {
+        background-color: #ffffff;
     }
     </style>
     """,
