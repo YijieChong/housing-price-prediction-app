@@ -2,7 +2,7 @@ import joblib
 import pandas as pd
 import streamlit as st
 
-st.set_page_config(page_title="Housing Price Predictor", layout="centered")
+st.set_page_config(page_title="Housing Price Predictor", layout="wide")
 
 model = joblib.load('best_model_linear_regression.pkl')
 
@@ -20,12 +20,14 @@ st.markdown(
     }
     [data-testid="stMetricValue"] {
         color: #16332a;
+        font-size: 2.6rem;
     }
     [data-testid="stMetricLabel"] {
         color: #1f3d33;
     }
     .block-container {
         padding-top: 2rem;
+        max-width: 1100px;
     }
     hr {
         margin: 0.6rem 0 1.2rem 0;
@@ -33,18 +35,18 @@ st.markdown(
         border-top: 1px solid #a9d3c4;
     }
     .stButton > button {
-        background-color: #4a9b82;
+        background-color: #16332a;
         color: #ffffff;
         border: none;
         font-weight: 600;
         padding: 0.6rem 1rem;
     }
     .stButton > button:hover {
-        background-color: #3d8570;
+        background-color: #0d211a;
         color: #ffffff;
     }
     .stButton > button:active {
-        background-color: #326e5c;
+        background-color: #071410;
         color: #ffffff;
     }
     div[data-testid="stExpander"] {
@@ -63,6 +65,11 @@ st.markdown(
     div[data-testid="stDataFrame"] {
         background-color: #ffffff;
     }
+    div[data-testid="stVerticalBlockBorderWrapper"] {
+        background-color: #ffffff;
+        border-radius: 12px;
+        padding: 1.2rem;
+    }
     </style>
     """,
     unsafe_allow_html=True
@@ -78,64 +85,74 @@ furnishing_types = ['Furnished', 'Semi-Furnished', 'Unfurnished']
 property_types = ['Apartment', 'Duplex', 'Independent House', 'Villa']
 pool_options = ['No', 'Yes']
 
-st.subheader("Basic Details")
-col1, col2 = st.columns(2)
-with col1:
-    location_selected = st.selectbox("Location", locations)
-    property_type_selected = st.selectbox("Property Type", property_types)
-with col2:
-    street_type_selected = st.selectbox("Street Type", street_types)
-    furnishing_selected = st.selectbox("Furnishing", furnishing_types)
+left_col, right_col = st.columns([1.1, 1], gap="large")
 
-has_pool_selected = st.radio("Has Pool?", pool_options, horizontal=True)
+with left_col:
+    with st.container(border=True):
+        st.subheader("Basic Details")
+        col1, col2 = st.columns(2)
+        with col1:
+            location_selected = st.selectbox("Location", locations)
+            property_type_selected = st.selectbox("Property Type", property_types)
+        with col2:
+            street_type_selected = st.selectbox("Street Type", street_types)
+            furnishing_selected = st.selectbox("Furnishing", furnishing_types)
 
-st.subheader("Size & Specifications")
-area_sqft_selected = st.slider("Area (sqft)", min_value=700, max_value=10000, value=2000, step=50)
-rooms_selected = st.slider("Number of Rooms", min_value=2, max_value=7, value=3)
-build_year_selected = st.slider("Build Year", min_value=1985, max_value=2024, value=2010)
+        has_pool_selected = st.radio("Has Pool?", pool_options, horizontal=True)
 
-st.divider()
+        st.subheader("Size & Specifications")
+        area_sqft_selected = st.slider("Area (sqft)", min_value=700, max_value=10000, value=2000, step=50)
+        rooms_selected = st.slider("Number of Rooms", min_value=2, max_value=7, value=3)
+        build_year_selected = st.slider("Build Year", min_value=1985, max_value=2024, value=2010)
 
-if st.button("Predict House Price", use_container_width=True):
-    with st.spinner("Calculating..."):
-        df_input = pd.DataFrame({
-            'Area_SqFt': [area_sqft_selected],
-            'Rooms': [rooms_selected],
-            'Build_Year': [build_year_selected],
-        })
+        predict_clicked = st.button("Predict House Price", use_container_width=True)
 
-        df_input = df_input.reindex(columns=model.feature_names_in_, fill_value=0)
+with right_col:
+    with st.container(border=True):
+        st.subheader("Estimated Price")
 
-        selected_columns = [
-            f"Location_{location_selected}",
-            f"Street_Type_{street_type_selected}",
-            f"Furnishing_{furnishing_selected}",
-            f"Property_Type_{property_type_selected}",
-            f"Has_Pool_{has_pool_selected}",
-        ]
+        if predict_clicked:
+            with st.spinner("Calculating..."):
+                df_input = pd.DataFrame({
+                    'Area_SqFt': [area_sqft_selected],
+                    'Rooms': [rooms_selected],
+                    'Build_Year': [build_year_selected],
+                })
 
-        for col in selected_columns:
-            if col in df_input.columns:
-                df_input[col] = 1
+                df_input = df_input.reindex(columns=model.feature_names_in_, fill_value=0)
 
-        predicted_price = model.predict(df_input)[0]
+                selected_columns = [
+                    f"Location_{location_selected}",
+                    f"Street_Type_{street_type_selected}",
+                    f"Furnishing_{furnishing_selected}",
+                    f"Property_Type_{property_type_selected}",
+                    f"Has_Pool_{has_pool_selected}",
+                ]
 
-        contributions = df_input.iloc[0] * model.coef_
-        base_price = model.intercept_
+                for col in selected_columns:
+                    if col in df_input.columns:
+                        df_input[col] = 1
 
-        breakdown_df = pd.DataFrame({
-            'Feature': contributions.index,
-            'Contribution (₹)': contributions.values
-        })
-        breakdown_df = breakdown_df[breakdown_df['Contribution (₹)'] != 0]
-        breakdown_df = breakdown_df.sort_values(by='Contribution (₹)', key=abs, ascending=False).reset_index(drop=True)
+                predicted_price = model.predict(df_input)[0]
 
-    st.success("Prediction complete!")
-    st.metric(label="Estimated House Price", value=f"₹{predicted_price:,.2f}")
+                contributions = df_input.iloc[0] * model.coef_
+                base_price = model.intercept_
 
-    with st.expander("What affects this price?"):
-        st.write(f"Base price (model intercept): ₹{base_price:,.2f}")
-        st.write("Each feature below adds to or subtracts from that base price:")
-        display_df = breakdown_df.copy()
-        display_df['Contribution (₹)'] = display_df['Contribution (₹)'].map(lambda x: f"{x:,.2f}")
-        st.dataframe(display_df, use_container_width=True, hide_index=True)
+                breakdown_df = pd.DataFrame({
+                    'Feature': contributions.index,
+                    'Contribution (₹)': contributions.values
+                })
+                breakdown_df = breakdown_df[breakdown_df['Contribution (₹)'] != 0]
+                breakdown_df = breakdown_df.sort_values(by='Contribution (₹)', key=abs, ascending=False).reset_index(drop=True)
+
+            st.success("Prediction complete!")
+            st.metric(label="Estimated House Price", value=f"₹{predicted_price:,.2f}")
+
+            with st.expander("What affects this price?"):
+                st.write(f"Base price (model intercept): ₹{base_price:,.2f}")
+                st.write("Each feature below adds to or subtracts from that base price:")
+                display_df = breakdown_df.copy()
+                display_df['Contribution (₹)'] = display_df['Contribution (₹)'].map(lambda x: f"{x:,.2f}")
+                st.dataframe(display_df, use_container_width=True, hide_index=True)
+        else:
+            st.write("Fill in the details on the left and click Predict to see your estimate here.")
