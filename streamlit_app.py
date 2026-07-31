@@ -162,7 +162,7 @@ with right_col:
             st.metric(label="Estimated House Price", value=f"₹{predicted_price:,.2f}")
 
             with st.expander("What affects this price?"):
-                st.write(f"Baseline estimate (average-sized, average-year house, no special features): ₹{base_price:,.2f}")
+                st.write(f"Baseline estimate: ₹{base_price:,.2f}")
                 st.write("Each feature below shows how this house differs from that baseline, and its effect on price:")
                 display_df = breakdown_df.copy()
                 display_df['Contribution (₹)'] = display_df['Contribution (₹)'].map(lambda x: f"{x:,.2f}")
