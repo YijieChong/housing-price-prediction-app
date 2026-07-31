@@ -138,8 +138,18 @@ with right_col:
 
                 predicted_price = model.predict(df_input)[0]
 
-                contributions = df_input.iloc[0] * model.coef_
-                base_price = model.intercept_
+                feature_means = {
+                    'Area_SqFt': 2237.48,
+                    'Rooms': 4.57,
+                    'Build_Year': 2005.08,
+                }
+
+                reference_input = pd.DataFrame(0, index=[0], columns=model.feature_names_in_)
+                for col, mean_val in feature_means.items():
+                    reference_input[col] = mean_val
+
+                base_price = model.predict(reference_input)[0]
+                contributions = (df_input.iloc[0] - reference_input.iloc[0]) * model.coef_
 
                 breakdown_df = pd.DataFrame({
                     'Feature': contributions.index,
@@ -152,8 +162,8 @@ with right_col:
             st.metric(label="Estimated House Price", value=f"₹{predicted_price:,.2f}")
 
             with st.expander("What affects this price?"):
-                st.write(f"Base price (model intercept): ₹{base_price:,.2f}")
-                st.write("Each feature below adds to or subtracts from that base price:")
+                st.write(f"Baseline estimate (average-sized, average-year house, no special features): ₹{base_price:,.2f}")
+                st.write("Each feature below shows how this house differs from that baseline, and its effect on price:")
                 display_df = breakdown_df.copy()
                 display_df['Contribution (₹)'] = display_df['Contribution (₹)'].map(lambda x: f"{x:,.2f}")
                 st.dataframe(display_df, use_container_width=True, hide_index=True)
